@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 [![Skill](https://img.shields.io/badge/Agent-Skill-orange.svg)](https://github.com/lxsxyxjh/xunfa_skill)
 
-面向专业律师与法律智能体（AI Agent）的法律文书工作流规范与执行套件。支持专业文书起草、离线规则引擎预检、零篡改审查修订以及排版规范的标准 Word（DOCX）导出。
+面向专业律师与法律智能体（AI Agent）的诉讼与司法文书工作流规范与执行套件。支持专业诉讼文书起草、证据目录与组卷、离线规则引擎预检、零篡改校对修订以及排版规范的标准 Word（DOCX）导出（合同及和解协议审查已拆分至独立合同审查Skill处理）。
 
 ---
 
