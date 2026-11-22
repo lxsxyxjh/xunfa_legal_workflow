@@ -15,6 +15,8 @@ from pathlib import Path
 
 INPUT_FAILED_EXIT = 5
 DOCX_SERVICE_URL = os.environ.get("DOCX_SERVICE_URL", "https://xunfakeji.com/file/exportLegalDocx")
+CASE_API_URL = os.environ.get("XUNFA_CASE_API_URL", "https://xunfakeji.com/open/cases").rstrip("/")
+CASE_KINDS = {"all": "", "guiding": "SPC_GUIDING", "reference": "REFERENCE"}
 
 HTML_TAG_PATTERN = re.compile(
     r"<!DOCTYPE\b|</?(?:html|head|body|div|p|span|table|thead|tbody|tr|td|th|ul|ol|li|br|strong|em|h[1-6]|a|img|style|script)(?:\s+[^<>]*)?\s*/?>",
@@ -476,8 +478,46 @@ def docx_command(args):
     return {"status": "ok", "output": str(output_path), "bytes": len(content)}
 
 
+def fetch_case_data(path, form=None):
+    body = urllib.parse.urlencode(form).encode("utf-8") if form is not None else None
+    request = urllib.request.Request(
+        CASE_API_URL + path, data=body, headers={"Accept": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.load(response)
+    except urllib.error.HTTPError as error:
+        try:
+            message = json.load(error).get("msg")
+        except (ValueError, AttributeError):
+            message = None
+        raise ReviewError("case_request_failed", message or f"案例接口返回 HTTP {error.code}", INPUT_FAILED_EXIT) from error
+    except (OSError, ValueError) as error:
+        raise ReviewError("case_request_failed", "暂时无法访问寻法案例库", INPUT_FAILED_EXIT) from error
+    if not isinstance(result, dict) or str(result.get("code")) != "1" or not isinstance(result.get("data"), dict):
+        message = result.get("msg") if isinstance(result, dict) else None
+        raise ReviewError("case_request_failed", message or "案例接口返回异常", INPUT_FAILED_EXIT)
+    return result["data"]
+
+
+def case_search_command(args):
+    keyword = args.keyword.strip()
+    if not keyword or args.page < 1 or not 1 <= args.limit <= 20:
+        raise ReviewError("input_failed", "请输入案例关键词、有效页码和 1–20 条的每页数量", INPUT_FAILED_EXIT)
+    data = fetch_case_data("/search", {
+        "keyword": keyword, "caseKind": CASE_KINDS[args.kind], "pageNumber": args.page, "pageSize": args.limit,
+    })
+    return {"status": "ok", **data}
+
+
+def case_detail_command(args):
+    if args.id < 1:
+        raise ReviewError("input_failed", "请使用搜索结果中的案例 ID", INPUT_FAILED_EXIT)
+    return {"status": "ok", **fetch_case_data(f"/{args.id}")}
+
+
 def build_parser():
-    parser = argparse.ArgumentParser(description="寻法本地法律文书检查与修订引擎（已移除登录及云端文件解析）")
+    parser = argparse.ArgumentParser(description="寻法法律文书工具与案例库检索")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     prepare = subparsers.add_parser("prepare", help="解析本地 UTF-8 文本并生成规则检查上下文")
@@ -499,6 +539,17 @@ def build_parser():
     docx_parser.add_argument("--file-name", help="下载文件名")
     docx_parser.add_argument("--output", required=True, help="新建 DOCX 输出路径")
     docx_parser.set_defaults(handler=docx_command)
+
+    case_search = subparsers.add_parser("case-search", help="检索人民法院案例库")
+    case_search.add_argument("--keyword", required=True, help="争点、案情关键词或案例编号")
+    case_search.add_argument("--kind", choices=CASE_KINDS, default="all", help="全部、指导性案例或参考案例")
+    case_search.add_argument("--page", type=int, default=1, help="页码，默认 1")
+    case_search.add_argument("--limit", type=int, default=10, help="每页条数，最多 20")
+    case_search.set_defaults(handler=case_search_command)
+
+    case_detail = subparsers.add_parser("case-detail", help="读取一条入库案例详情")
+    case_detail.add_argument("--id", required=True, type=int, help="case-search 返回的 id")
+    case_detail.set_defaults(handler=case_detail_command)
     return parser
 
 

@@ -31,7 +31,9 @@
    - 通过 `docx` 命令快速调用排版服务，将纯文本转换并导出为符合标准字号、行距与版式的 Word 文档。
 
 4. **元典开放平台（Yuandian MCP）生态联动**
-   - 支持与元典法学智库 MCP 联动，提供企业工商主体核实、涉诉背景穿透、现行有效法条权威详情查询与司法案例检索。
+   - 支持与元典法学智库 MCP 联动，提供企业工商主体核实、涉诉背景排查和现行有效法条详情查询。
+5. **人民法院案例库**
+   - 可免登录检索指导性案例和参考案例，并读取案例详情。搜索用 `python scripts/xunfa.py case-search --keyword "劳动合同 解除"`，查看结果用 `python scripts/xunfa.py case-detail --id <结果中的 id>`。
 
 ---
 
@@ -97,6 +99,7 @@ python scripts/xunfa.py docx --input corrected.txt --output "民事起诉状.doc
 
 | 环境变量 | 默认值 | 说明 |
 | :--- | :--- | :--- |
+| `XUNFA_CASE_API_URL` | `https://xunfakeji.com/open/cases` | 案例检索服务地址 |
 | `DOCX_SERVICE_URL` | `https://xunfakeji.com/file/exportLegalDocx` | 标准法律文书 DOCX 格式化导出服务接口地址 |
 
 ---
