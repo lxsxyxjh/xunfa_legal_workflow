@@ -24,9 +24,12 @@
 python scripts/xunfa.py case-search --keyword "网络平台账号 交付" --kind guiding
 ```
 
-- 类型可选 `all`、`guiding`、`reference`，默认 `all`。用 `--page` 翻页、`--limit` 指定每页条数（默认 10，最多 20）。详情命令传入搜索结果中的 `id`。
-- 用 `title` 和 `caseKindLabel` 标明标题和类型，用 `summaryTitle` 和 `summary` 给出执行实施要点、裁判要点或裁判要旨。引用前读取详情的 `sections`，附入库编号或裁判案号及 `sourceUrl`。
-- 零命中说明“寻法案例库未查到”。接口请求失败时说明暂时无法检索。用户明确要求查询普通裁判文书、公报案例等库外来源时，按其指定范围另查并标明来源。
+- **类型与分页**：`--kind` 可选 `all`、`guiding`、`reference`，默认 `all`。用 `--page` 翻页、`--limit` 指定每页条数（默认 10，最多 20）。在 Windows PowerShell 下如遇中文输出编码异常，可前置 `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;`。
+- **关键词检索技巧**：多个检索词优先用空格拆开（如 `"保险 免责条款"`、`"劳动合同 解除"`），避免直接传入连续偏正长短语（如 `"劳动合同解除"` 可能命中为空）。若首次零命中，应切换同义词序（如 `"解除劳动合同"`）或缩减为核心词重试后再下结论。
+- **列表浏览与详情核对分层**：
+  - 宽泛检索、筛选或向用户列举目录时，直接展示 `case-search` 返回的 `title`、`caseKindLabel`、`libraryNumber`、`judgmentNumber`、`summaryTitle`、`summary` 与 `sourceUrl`；若长摘要末尾被接口截断为 `…`，应如实保留，严禁自行补全。
+  - 选定重点案例、需核对完整案情与裁判理由，或准备写入正式法律文书/意见引用时，再对选定案例调用 `python scripts/xunfa.py case-detail --id <结果中的 id>` 读取完整 `sections`。
+- **零命中与库外来源**：重试后仍零命中，说明“寻法案例库未查到”。接口请求失败时说明暂时无法检索。用户要求补充公报案例、典型案例或普通裁判文书等库外来源时，按指定范围用其他 MCP 另查并分别标明来源。
 
 ## 三、法条引用与核验规范
 

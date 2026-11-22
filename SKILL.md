@@ -7,7 +7,7 @@ description: 检索人民法院案例库并核对案例原文与引用。用户�
 
 用于专业法律文书起草、法律文书审查与修订、法条核验规范控制及标准 Word (DOCX) 导出。技能保留本地规则校验引擎（`scripts/xunfa.py`）与正向引导的法律文书写作、审查体系。
 
-案例检索使用 `scripts/xunfa.py case-search --keyword "争点或案情关键词"`，核对原文使用 `case-detail --id <结果中的 id>`。两条命令直接查询寻法案例库，无需登录或连接元典。同时有其他案例检索 MCP 时，先用寻法查询人民法院案例库的指导性案例和参考案例，再按需要用其他 MCP 补查类案、裁判文书等，分别标明来源。类型筛选及引用规则见 [法律检索与核验](references/law-retrieval.md)。查企业和法条继续使用元典开放平台 MCP（`yuandian-open-platform`）。
+案例检索使用 `python scripts/xunfa.py case-search --keyword "争点 关键词"`（多词用空格拆开，零命中时可换词序或缩为核心词重试；`--kind` 可选 `all`/`guiding`/`reference`），选定重点案例或正式引用前再使用 `case-detail --id <结果中的 id>` 核对原文 `sections`。两条命令直接查询寻法案例库，无需登录或连接元典。同时有其他案例检索 MCP 时，先用寻法查询人民法院案例库的指导性案例和参考案例，再按需要用其他 MCP 补查公报案例、典型案例或普通裁判文书等，分别标明来源。类型筛选、关键词技巧及引用规则见 [法律检索与核验](references/law-retrieval.md)。查企业和法条继续使用元典开放平台 MCP（`yuandian-open-platform`）。
 
 ## 能力与路由
 
