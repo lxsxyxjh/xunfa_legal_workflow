@@ -446,6 +446,25 @@ def apply_command(args):
     return {"status": "ok", "output": str(output_path), "applied": len(replacements)}
 
 
+def _load_docx_settings(raw_value):
+    if raw_value is None:
+        return None
+    text = str(raw_value).strip()
+    if not text:
+        return None
+    if not text.startswith("{"):
+        candidate = Path(text).resolve()
+        if candidate.is_file():
+            text = read_text_exact(candidate)
+    try:
+        parsed = json.loads(text)
+    except ValueError as error:
+        raise ReviewError("input_failed", f"settings 不是合法 JSON: {error}", INPUT_FAILED_EXIT) from error
+    if not isinstance(parsed, dict):
+        raise ReviewError("input_failed", "settings 必须是 JSON 对象", INPUT_FAILED_EXIT)
+    return parsed
+
+
 def docx_command(args):
     source_path = Path(args.input).resolve()
     if not source_path.is_file():
@@ -459,6 +478,9 @@ def docx_command(args):
     payload = {"text": text}
     if args.file_name:
         payload["fileName"] = args.file_name
+    settings_obj = _load_docx_settings(getattr(args, "settings", None))
+    if settings_obj is not None:
+        payload["settings"] = settings_obj
     req = urllib.request.Request(
         DOCX_SERVICE_URL,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -537,6 +559,7 @@ def build_parser():
     docx_parser = subparsers.add_parser("docx", help="将法律文书纯文本通过接口生成标准 Word (DOCX)")
     docx_parser.add_argument("--input", required=True, help="纯文本 UTF-8 文件路径")
     docx_parser.add_argument("--file-name", help="下载文件名")
+    docx_parser.add_argument("--settings", help="自定义排版参数 JSON 字符串或 UTF-8 .json 文件路径")
     docx_parser.add_argument("--output", required=True, help="新建 DOCX 输出路径")
     docx_parser.set_defaults(handler=docx_command)
 

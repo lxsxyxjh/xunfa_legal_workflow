@@ -39,6 +39,17 @@
    - 起草好文书纯文本并保存为临时 txt 后，先调用本地校验引擎自检：`python scripts/xunfa.py prepare --text-file "<临时txt路径>" --output "<新路径_ctx.json>"`，确认 `itemErrors: 0` 且 `ruleIssues: 0`。
    - 校验通过后，调用 `python scripts/xunfa.py docx --input "<临时txt路径>" --output "<输出路径>.docx"` 导出标准排版 Word 文档，优先输出至用户指定的案件目录（未指定本地目录时再落工作区根目录）。
 
+6. **自定义 Word 排版 JSON 传参说明（按需传入，未传字段沿用默认值）**：
+   - **调用方式**：使用 `scripts/xunfa.py docx --settings '<JSON或.json文件路径>'`（或向 `/file/exportLegalDocx` POST `{"text": "...", "fileName": "...", "settings": {...}}`），即可按设定格式返回 `.docx`：
+     ```bash
+     python scripts/xunfa.py docx --input "<临时txt路径>" --output "<输出路径>.docx" \
+       --settings '{"titleSpacingAfterPt": 18, "pageNumberFormat": "cn_page_of_total", "pageNumberAlign": "center", "pageNumberSize": 12}'
+     ```
+   - **常用 `settings` 字段速查**：
+     - **标题**：`titleFont`（默认 `"仿宋"`）、`titleSize`（`10~30` 磅，默认 `18` 小二）、`titleSpacingAfterPt`（**标题段后磅值**，`0~100`，默认 `12`）、`titleBlankLineCount`（标题后空行数，`0~10`，默认 `0`）。
+     - **正文与落款**：`bodyFont`（默认 `"仿宋"`）、`bodySize`（`8~72` 磅，默认 `14` 四号）、`lineHeightValue`（固定行距磅值，`10~100`，默认 `25`）、`indentValue`（首行缩进字符数，`0~10`，默认 `2`）、`bodyAlignMode`（`"justify"` 两端对齐 / `"left"` 居左）、`paragraphSpacingAfterPt`（关键词段后磅值，`0~100`，默认 `0`）、`salutationThreshold`（抬头字数阈值，`1~100`，默认 `20`）、`signatureAlign` / `dateAlign`（`"right"` / `"center"`）、`signaturePlaceholderNbspCount`（默认 `20`）、`datePlaceholderNbspCount`（`0~30`，默认 `5`）。
+     - **页脚页码**：`pageNumberFormat`（`"page_of_total"` 默认 `1/2`；`"cn_page_of_total"` `第 1 页 共 2 页`；`"page_only"` 仅当前页 `1`；`"none"` 不加页码）、`pageNumberAlign`（`"center"` 居中 / `"right"` 靠右）、`pageNumberFont`（默认跟随正文 `"仿宋"`）、`pageNumberSize`（`6~72` 磅，默认 `12` 小四）。
+
 ## 二、固定文书模板
 
 ### 1. 民事起诉状
