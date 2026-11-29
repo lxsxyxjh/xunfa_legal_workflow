@@ -7,14 +7,14 @@
 企业主体查询与法条核验使用元典 MCP 工具。工具名前缀以各 agent 实际注册的 MCP 工具列表为准，同一服务器 `yuandian-open-platform` 在不同 agent 中的工具前缀可能不同：
 
 1. **查企业（主体信息与涉诉背景）**：
-   - 检索企业候选/获取 ID 与统一社会信用代码：`mcp_yuandian_open_platform_yuandian_search_companies` / `mcp_yuandian_open_platform_yuandian_search_company_profiles_by_name`
-   - 企业工商详情（法定代表人、住所地、股东等）：`mcp_yuandian_open_platform_yuandian_get_company_basic_profile` / `mcp_yuandian_open_platform_yuandian_get_company_profile`
+   - 检索企业候选/获取 ID 与统一社会信用代码：`yuandian_search_companies` / `yuandian_search_company_profiles_by_name`
+   - 企业工商详情（法定代表人、住所地、股东等）：`yuandian_get_company_basic_profile` / `yuandian_get_company_profile`
    - 涉诉与执行排查：`yuandian_list_company_litigation_document_summaries`（涉诉文书）、`yuandian_list_company_judicial_enforcement_records`（被执行人）、`yuandian_list_company_judgment_defaulter_records`（失信被执行人）。
 2. **查法条（原文核对与效力验证）**：
-   - 法条关键词/条号精准检索：`mcp_yuandian_open_platform_yuandian_search_legal_articles`
-   - 法律法规自然语言语义检索：`mcp_yuandian_open_platform_yuandian_semantic_search_legal_articles`
-   - 法条/法规正文详情查询：`mcp_yuandian_open_platform_yuandian_get_legal_article_detail` / `mcp_yuandian_open_platform_yuandian_get_law_or_regulation_detail`
-   - 法律引用时效与原文核验：优先调用 `mcp_yuandian_open_platform_yuandian_get_legal_article_detail` 核对现行有效条文（注：`hall_detect` 接口需 VIP 权限，日常无需调用）。
+   - 法条关键词/条号精准检索：`yuandian_search_legal_articles`
+   - 法律法规自然语言语义检索：`yuandian_semantic_search_legal_articles`
+   - 法条/法规正文详情查询：`yuandian_get_legal_article_detail` / `yuandian_get_law_or_regulation_detail`
+   - 法律引用时效与原文核验：优先调用 `yuandian_get_legal_article_detail` 核对现行有效条文（注：`hall_detect` 接口需 VIP 权限，日常无需调用）。
 3. **法规核验定向辅助（仅限法条原文，不适用于案例）**：
    - 当元典库未收录最新地方规范或需核验现行最新条文时，可辅以定向检索国家法律法规数据库（flk.npc.gov.cn）或最高人民法院官网（court.gov.cn）核对法条原文。
 
@@ -38,7 +38,7 @@ python scripts/xunfa.py case-search --keyword "网络平台账号 交付" --kind
    - 引用法律、行政法规、司法解释时，使用完整的官方名称并加书名号（如《中华人民共和国民法典》），条文序号统一规范为中文数字格式（如“第五百七十七条”）。
 
 2. **元典权威原文逐字核验**：
-   - 凡在文书中引用法条原文，必须调用元典 MCP 法条详情接口（`mcp__yuandian_open_platform__yuandian_get_legal_article_detail`，传入 `regulation_name` 与 `article_number`）获取现行有效官方条文正文，逐字比对文字、虚词与标点符号，确保无一字偏差。
+   - 凡在文书中引用法条原文，必须调用元典 MCP 法条详情接口（`yuandian_get_legal_article_detail`，传入 `regulation_name` 与 `article_number`）获取现行有效官方条文正文，逐字比对文字、虚词与标点符号，确保无一字偏差。
    - 当元典库未收录特殊地方规范时，调用系统内置 `web_search` 定向检索国家法律法规数据库（flk.npc.gov.cn）或最高人民法院官网（court.gov.cn）核对原文，不凭模型记忆默写。
 
 3. **原文引述一致性**：

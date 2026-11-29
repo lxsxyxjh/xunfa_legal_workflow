@@ -5,7 +5,7 @@
 ## 一、工作流程
 
 1. **准备待审查文书文本**：
-   - 将待审查的文书正文保存为临时目录下的 UTF-8 文本文件（例如 `$TMPDIR/input_doc.txt`）。
+   - 将待审查的文书正文保存为临时目录下的 UTF-8 文本文件（Windows 下必须使用原生 Windows 路径，如 `%TEMP%\input_doc.txt` 或工作区临时目录，严禁使用 `/tmp` 路径）。
 2. **运行本地自动化规则检查 (`prepare`)**：
    - 调用 `scripts/xunfa.py prepare --text-file "<UTF-8临时文本>" --output "<临时目录>/review-context.json"`。
    - 取得文书的 `text`、`ruleIssues`（自动检出的身份证号校验错误、统一社会信用代码校验错误、手机号/银行卡号格式错误、非法日期、未替换占位符、常见错别字、未配对标点符号）和 `textSha256`。

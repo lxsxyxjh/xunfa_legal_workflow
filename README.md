@@ -12,7 +12,7 @@
 
 1. **专业法律文书起草**
    - **全面诉求主张**：自动检索案涉合同付款节点与违约责任条款，合同明确由违约方承担的律师服务费、财产保全费、财产保全责任保险费等维权损失全量主张。
-   - **缺件占位红线**：组卷时凡用户未提供的证据材料，一律生成“此页应当为xxx”空白占位页并纳入连续页码编号，严禁调用元典检索数据自制表格伪造证据页；交付时逐项汇报缺件清单。
+   - **缺件占位红线**：组卷时对应当补充但暂缺原件的证据材料（法定/要件必需或案情明确提及的文件），生成“此页应当为：[证据项名称]”空白占位页并纳入连续页码编号；严禁凭他案经验臆测虚设派生文件占位，亦严禁调用元典检索数据自制表格伪造证据页；交付时逐项汇报缺件清单。
    - **严格证据照录**：引用合同条款、协议约定或生效裁判认定时，采用冒号加双引号（`：“……”`）一字不差精确照录原文，杜绝大意缩写与主观概括。
    - **单段紧凑三段论**：各争议焦点小标题下采用“客观事实陈述 —— 核心法条原文 —— 具体结论”在同一自然段内紧凑连贯推进，避免段落碎片化。
    - **严谨反 AI 味准则**：内置反 AI 味词库，全面阻断伪专业套话（`进一步印证`、`切断`、`证据链`、`形成完整证据链`、`至关重要`、`彻底落空`、`闭环`、`资金闭环证据`、`一揽子`、`焊死`、`锁定事实`、`铁证如山` 等），严禁“结论先行+冒号”总分结构与情绪化绝对化断言。
@@ -47,11 +47,9 @@ xunfa_skill/
 │   ├── document-drafting.md          # 诉状/答辩状/上诉状/判决书等各类文书固定模板与起草细则
 │   ├── document-review.md            # 法律文书审查流程、反 AI 味排查细则与零篡改修订规范
 │   └── law-retrieval.md              # 法律检索矩阵与法条/案例权威核验规范
-├── scripts/
-│   ├── xunfa.py                      # 统一 CLI 执行入口
-│   └── legal_review.py               # 本地规则校验、零篡改修订与 DOCX 导出核心引擎
-└── tests/
-    └── test_legal_review.py          # 本地核心引擎单元测试用例
+└── scripts/
+    ├── xunfa.py                      # 统一 CLI 执行入口
+    └── legal_review.py               # 本地规则校验、零篡改修订与 DOCX 导出核心引擎
 ```
 
 ---
@@ -59,24 +57,19 @@ xunfa_skill/
 ## 快速上手
 
 ### 1. 运行环境准备
-本项目核心规则引擎基于 Python 3 标准库构建，无强制第三方依赖；如需运行辅助脚本与测试，建议 Python 3.9 及以上版本：
+本项目核心规则引擎基于 Python 3 标准库构建，无强制第三方依赖；如需运行辅助脚本，建议 Python 3.9 及以上版本：
 ```bash
 python --version
 ```
 
-### 2. 运行单元测试
-```bash
-python -m unittest discover tests
-```
-
-### 3. 本地规则预检（`prepare`）
+### 2. 本地规则预检（`prepare`）
 将待审查或刚起草的文书保存为 UTF-8 文本文件，执行规则预检：
 ```bash
 python scripts/xunfa.py prepare --text-file input.txt --output review-context.json
 ```
 预检引擎将输出文档解析状态、`textSha256` 校验和以及发现的 `ruleIssues`（包括身份证/税号格式问题、未配对标点、错别字及 AI 味用词）。
 
-### 4. 零篡改精准修订（`apply`）
+### 3. 零篡改精准修订（`apply`）
 根据预检生成的 `review-context.json` 和确认修正的 `accepted-issues.json` 进行精准字符替换：
 ```bash
 python scripts/xunfa.py apply \
@@ -86,7 +79,7 @@ python scripts/xunfa.py apply \
   --output corrected.txt
 ```
 
-### 5. 导出标准 Word 文档（`docx`）
+### 4. 导出标准 Word 文档（`docx`）
 ```bash
 python scripts/xunfa.py docx --input corrected.txt --output "民事起诉状.docx"
 ```
@@ -106,4 +99,4 @@ python scripts/xunfa.py docx --input corrected.txt --output "民事起诉状.doc
 
 ## 开源协议
 
-本项目采用 [MIT 许可证](LICENSE)。
+本项目采用 MIT 许可证。

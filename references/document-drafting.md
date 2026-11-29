@@ -13,7 +13,7 @@
        `[诉讼地位]：[名称]，住所地：[住所地]，统一社会信用代码：[代码]。`
        `法定代表人：[姓名]，[职务]。`
    - 答辩文书称谓规范：抬头列明法定诉讼地位，如`答辩人（被告）：`对应`被答辩人（原告）：`，行政复议为`答辩人：`对应`被答辩人（申请人）：`；正文事实与理由论述中，统一直接称呼为“原告”或“申请人”，严禁使用“被答辩人”。
-   - 涉及企业、村民委员会等组织主体时，起草前优先调用元典 MCP（`yuandian_search_company_pr_095ad592`）检索补全准确的统一社会信用代码、法定代表人及注册/登记住所地。对材料及公开检索中均未载明的非核心字段（如被告缺失的联系电话），直接省略该字段，无需填写“待补充”占位符。
+   - 涉及企业、村民委员会等组织主体时，起草前优先调用元典 MCP 企业检索工具（`yuandian_search_companies` / `yuandian_get_company_profile`）补全准确的统一社会信用代码、法定代表人及注册/登记住所地。对材料及公开检索中均未载明的非核心字段（如被告缺失的联系电话），直接省略该字段，无需填写“待补充”占位符。
    - 模拟/示例起草身份规则：用户要求示例起草或虚拟生成文书时，自然人公民身份号码必须严格符合 GB 11643-1999 校验位算法，且第 7-14 位出生日期、第 17 位性别码必须与当事人文本信息保持完全一致，以确保 `xunfa.py prepare` 校验通过。
    - 联系方式：统一使用“联系电话：”，支持 11 位手机号码及带区号的标准固定电话（如 `0662-6500899`）；自然人身份证件统一使用“公民身份号码：”并通过校验算法核验。
    - 论述标题规范：各论述大段的标题（如“一、……”）支持采用观点鲜明、直接提炼争议焦点的完整长句，论述标题末尾统一不加任何标点符号。
@@ -37,7 +37,7 @@
 
 5. **法律文书本地规则预检与 Word 默认导出（强约束）**：
    - 起草好文书纯文本并保存为临时 txt 后，先调用本地校验引擎自检：`python scripts/xunfa.py prepare --text-file "<临时txt路径>" --output "<新路径_ctx.json>"`，确认 `itemErrors: 0` 且 `ruleIssues: 0`。
-   - 校验通过后，调用 `python scripts/xunfa.py docx --input "<临时txt路径>" --output "<输出路径>.docx"` 导出标准排版 Word 文档。成品单一落点：落在 agent 宿主工作区根目录（触发客户端文件卡片），回复中给出绝对路径。
+   - 校验通过后，调用 `python scripts/xunfa.py docx --input "<临时txt路径>" --output "<输出路径>.docx"` 导出标准排版 Word 文档，优先输出至用户指定的案件目录（未指定本地目录时再落工作区根目录）。
 
 ## 二、固定文书模板
 
@@ -190,9 +190,9 @@
    - 严禁列入纯诉讼程序材料：原告身份证复印件、律所内部手续（委托合同、授权委托书、谈话笔录、保证书）仅属于立案和代理权限审查材料，绝对不列入证据目录；
    - 被告主体证明入列：被告企业信用信息公示系统查询信息（或被告身份证复印件）可列入证据目录序号1，证明被告合法的民事诉讼主体资格；
    - 坚决剔除无关材料：与案涉待证事实无实质关联或无证明效力的材料一律剔除，避免证据冗余与无效举证。
-2. **缺件占位红线（缺证只能占位，严禁自制伪造）**：
-   - 缺件判定：组卷前对证据目录逐项盘点原始材料，凡案卷或用户资料中不存在用户提供的对应原始材料的证据项一律判定为缺件；
-   - 缺件三禁：严禁调用元典 MCP 或联网检索数据自制企业信息表格充当证据页（检索数据只能用于起诉状等文书正文当事人信息栏补全，不是证据）；严禁手写模拟企业信用信息公示系统样式、红章、防伪视觉；严禁拿其他案件类似材料顶替；
+2. **缺件占位红线（应当补充才占位，严禁自制伪造与臆测凑项）**：
+   - **应当补充材料占位尺度**：仅对**法定或程序必交的客观基础材料**（如企业信用信息官网查询截图）、**案由成立的核心要件凭证**（如民间借贷借条与转账凭证、买卖合同与交付凭证、诊疗鉴定文书）以及**用户在案情陈述或既有资料中明确提及过的重要文件**，在当前尚未取得原件时列入目录并判定为缺件占位；严禁仅凭他案经验**自行臆测**尚未确认存在的派生材料（如臆测录音文字稿、强求无合作基础的第三方签字说明）列入目录或生成占位页。
+   - **缺件三禁**：严禁调用元典 MCP 或联网检索数据自制企业信息表格充当证据页（检索数据只能用于起诉状等文书正文当事人信息栏补全，不是证据）；严禁手写模拟企业信用信息公示系统样式、红章、防伪视觉；严禁拿其他案件类似材料顶替；
    - 占位页版式：A4 竖屏（595.27 × 841.89 pt）纯空白页，页面居中仅写一行“此页应当为：[证据项名称]”，仿宋加粗小二号（18pt），不加括号补充说明、不加灰字备注、不加水印、不加任何装饰；
    - 页码与回填闭环：占位页照常列入证据目录并纳入总册连续页码编号，页码列回填占位页实际物理页码，用户补充原始材料后原位替换该页重新组卷；
    - 交付汇报：必须在回复中逐项列出缺件清单，明确哪些证据项当前为占位页、各需补充什么材料。
@@ -363,10 +363,10 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
    - 判决书、裁定书、司法鉴定意见书等法定裁决与证明文书在组卷时必须提交全文，绝对严禁提取“首尾页及事实认定页”或局部截取，必须保障文书完整生效力与既判力证据形式；
    - **后附法条清理红线**：判决书末尾所附的“相关法律条文/附相关法条”不属于裁判正文，组卷时必须彻底剔除（仅提取保留至审判人员、助理及书记员落款页止），避免污染证据页数与造成无效冗余。
 2. **图片材料A4规范化与智能横竖屏识别标准（绝不剪切）**：
-   - 读取凭证图片分辨率 (W, H)，当宽/高 >= 1.15（宽明显大于高，如全国企业信用信息公示系统截图）时，自动判定为横版材料，自适应生成标准 A4 横屏 PDF（宽 841.89 pt × 高 595.27 pt），预留四周 8mm 极小边距等比居中铺满，绝不剪切原图任何像素，高保真还原全国统一系统防伪视觉；
+   - 先执行 `ImageOps.exif_transpose()` 还原手机拍照的 EXIF 方向信息，再读取旋转后分辨率 (W, H)；当宽/高 >= 1.15（宽明显大于高，如全国企业信用信息公示系统截图）时，自动判定为横版材料，自适应生成标准 A4 横屏 PDF（宽 841.89 pt × 高 595.27 pt），预留四周 8mm 极小边距等比居中铺满，绝不剪切原图任何像素，高保真还原全国统一系统防伪视觉；
    - 当高 >= 宽时生成标准 A4 竖屏 PDF（595.27 × 841.89 pt）。横版页面页码自适应放置在横屏右下角。
-3. **缺件占位页生成规程（缺证只能占位，严禁自制伪造）**：
-   - 组卷前逐项核对证据目录与案卷原始材料，缺件项一律生成占位页并保持证据目录照常列项，严禁自制企业信息表格、模拟公示系统截图或其他任何替代伪造页；
+3. **缺件占位页生成规程（应当补充才占位，严禁自制伪造）**：
+   - 组卷前按前文“应当补充材料占位尺度”逐项盘点：属于法定/要件必需或用户已明确提及但暂缺原件的证据，照常列入目录并生成占位页；严禁把 AI 自行揣测的派生材料列入占位，也严禁自制企业信息表格、模拟公示系统截图或其他任何替代伪造页；
    - 占位页用 pymupdf 新建 A4 竖屏页，居中单行“此页应当为：[证据项名称]”，仿宋加粗小二号（18pt），干净空白、无括号补充、无灰字备注、无水印装饰；
    - 占位页按其所属证据项的自然层级点号前缀命名（如证据1缺件则单项 PDF 命名为 `1_占位_被告主体信息.pdf`），与其他单项证据同样顺序合并入总册并统一加注连续页码，页码反向回填时按实际物理页码计入；
    - 中文字体嵌入铁律：占位页中文必须走 pymupdf 真实字体文件嵌入（TextWriter + Font），严禁套用纯数字页码的 WinAnsi 单字节 TrueType 手写方案绘制中文（该方案仅适用于阿拉伯数字页码，双字节中文传入单字节编码会错位乱码）。完整代码模板见本节末尾。
@@ -386,11 +386,28 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
    - 将该真实连续物理页码反向回填更新至证据目录 Word 的“页码”列，重新导出交付，彻底消除“目录页码与材料页码不符”的重大诉讼隐患。
 
 ```python
-import os, io, pypdf
+import os, io, fitz, pypdf
+from PIL import Image, ImageOps
 from pypdf.generic import (
     DictionaryObject, NameObject, TextStringObject, NumberObject,
     ArrayObject, DecodedStreamObject
 )
+
+def image_to_a4_pdf(img_path: str, out_pdf_path: str) -> None:
+    """将图片按 EXIF 校正方向后无裁切铺入标准 A4（W/H>=1.15 用横屏，否则竖屏，四周留 8mm 边距）。"""
+    with Image.open(img_path) as raw_im:
+        im = ImageOps.exif_transpose(raw_im).convert("RGB")
+        w_px, h_px = im.size
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+    a4_w, a4_h = (841.89, 595.27) if (w_px / h_px >= 1.15) else (595.27, 841.89)
+    margin = 22.677  # 8mm
+    doc = fitz.open()
+    page = doc.new_page(width=a4_w, height=a4_h)
+    box = fitz.Rect(margin, margin, a4_w - margin, a4_h - margin)
+    page.insert_image(box, stream=buf.getvalue(), keep_proportion=True)
+    doc.save(out_pdf_path)
+    doc.close()
 
 def build_wps_native_evidence_pdf(file_paths, out_pdf_path):
     writer = pypdf.PdfWriter()
@@ -433,17 +450,17 @@ def build_wps_native_evidence_pdf(file_paths, out_pdf_path):
     
     # 3. 注册 HeaderFooterSettings XML 配置流 (WPS 原生识别核心)
     doc_settings_xml = (
-        '<?xml version=\"1.0\" encoding=\"UTF-8\" ?>'
-        '<HeaderFooterSettings version = \"8.0\">'
-        '<Font name=\"FangSong\" type=\"Type0\" size=\"18\"/>'
-        '<Color r=\"0\" g=\"0\" b=\"0\"/>'
-        '<Margin top=\"36\" left=\"28.3465\" right=\"28.3465\" bottom=\"56.6929\"/>'
-        '<Appearance shrink=\"0\" fixedprint=\"0\"/>'
-        '<PageRange end=\"-1\" start=\"-1\" even=\"1\" odd=\"1\" />'
-        '<Page offset=\"1\"><PageIndex format=\"1\"/></Page>'
-        '<Date><Month format=\"1\" />/<Day format=\"1\" /><Year format=\"0\" /></Date>'
+        '<?xml version="1.0" encoding="UTF-8" ?>'
+        '<HeaderFooterSettings version = "8.0">'
+        '<Font name="FangSong" type="Type0" size="18"/>'
+        '<Color r="0" g="0" b="0"/>'
+        '<Margin top="36" left="28.3465" right="28.3465" bottom="56.6929"/>'
+        '<Appearance shrink="0" fixedprint="0"/>'
+        '<PageRange end="-1" start="-1" even="1" odd="1" />'
+        '<Page offset="1"><PageIndex format="1"/></Page>'
+        '<Date><Month format="1" />/<Day format="1" /><Year format="0" /></Date>'
         '<Header><Left></Left><Center></Center><Right></Right></Header>'
-        '<Footer><Left></Left><Center></Center><Right><Page offset=\"1\">PageIndex format=\"1\"/></Page></Right></Footer>'
+        '<Footer><Left></Left><Center></Center><Right><Page offset="1"><PageIndex format="1"/></Page></Right></Footer>'
         '</HeaderFooterSettings>'
     )
     doc_settings_stream = DecodedStreamObject()
@@ -452,7 +469,7 @@ def build_wps_native_evidence_pdf(file_paths, out_pdf_path):
     
     # 4. 构建 PieceInfo 字典
     adbe_dict = DictionaryObject({
-        NameObject('/LastModified'): TextStringObject(\"D:20261108070000--16'00'\"),
+        NameObject('/LastModified'): TextStringObject("D:20261108070000--16'00'"),
         NameObject('/Private'): NameObject('/Header'),
         NameObject('/DocSettings'): doc_settings_ref
     })
@@ -461,7 +478,7 @@ def build_wps_native_evidence_pdf(file_paths, out_pdf_path):
     
     # 5. Catalog 级别注入 PieceInfo (/WPS_ICV)
     wps_icv = DictionaryObject({
-        NameObject('/LastModified'): TextStringObject(\"D:20261108070000--16'00'\"),
+        NameObject('/LastModified'): TextStringObject("D:20261108070000--16'00'"),
         NameObject('/DocICV'): DictionaryObject({
             NameObject('/ICV'): TextStringObject('40830DC16C094BABB5C9A81F7BBE55B2_12'),
             NameObject('/TYPE'): TextStringObject('TEXT')
@@ -494,7 +511,7 @@ def build_wps_native_evidence_pdf(file_paths, out_pdf_path):
         form_xobj[NameObject('/Resources')] = DictionaryObject({NameObject('/Font'): DictionaryObject({NameObject('/KSPF1'): font_ref})})
         form_xobj[NameObject('/OC')] = oc_md_ref
         form_xobj[NameObject('/PieceInfo')] = piece_info_ref
-        form_xobj.set_data(f'q\\nBT\\n/KSPF1 18.00 Tf\\n1 0 0 1 0 0  Tm\\n0 0 0 rg\\n[({page_str})] TJ\\nET\\nQ\\n'.encode('latin1'))
+        form_xobj.set_data(f'q\nBT\n/KSPF1 18.00 Tf\n1 0 0 1 0 0  Tm\n0 0 0 rg\n[({page_str})] TJ\nET\nQ\n'.encode('latin1'))
         form_ref = writer._add_object(form_xobj)
         
         xobj_name = f'/KSPX{idx + 13}'
@@ -505,7 +522,9 @@ def build_wps_native_evidence_pdf(file_paths, out_pdf_path):
         page['/Resources']['/XObject'][NameObject(xobj_name)] = form_ref
         
         artifact_cmd = f'\n/Artifact <</Contents({page_str})/Subtype/Header/Type/Pagination>>BDC\nq\n1 0 0 1 {x:.6f} {y:.6f} cm\n{xobj_name} Do\nQ\nEMC\n'
-        new_content = page.get_contents().get_data() + artifact_cmd.encode('latin1')
+        existing = page.get_contents()
+        existing_data = existing.get_data() if existing is not None else b''
+        new_content = existing_data + artifact_cmd.encode('latin1')
         new_stream = DecodedStreamObject()
         new_stream.set_data(new_content)
         # 必须作为间接对象引用注入，严禁直接赋直接对象字典
@@ -532,6 +551,9 @@ def create_placeholder_pdf(evidence_name: str, out_pdf_path: str) -> None:
     font = fitz.Font(fontfile=r"C:/Windows/Fonts/simfang.ttf")  # 仿宋，Windows 自带
     text = f"此页应当为：{evidence_name}"
     fs = 18  # 小二号，与文书大标题字号一致
+    max_w = page.rect.width - 72  # 两侧各留至少 36pt 安全边距
+    while font.text_length(text, fontsize=fs) > max_w and fs > 10:
+        fs -= 0.5
     tw = font.text_length(text, fontsize=fs)
     x = (page.rect.width - tw) / 2
     y = page.rect.height / 2 + fs / 2  # 视觉垂直居中
