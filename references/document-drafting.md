@@ -216,9 +216,9 @@
 3. **第二页跨页表头自动重复（消除大标题重复）**：
    - 由于大标题位于表格正上方独立段落，表格第0行即为列标题表头【序号 | 证据名称 | 证明目的 | 页码】；
    - 在表格第0行（header_row）的 trPr 中注入 `<w:tblHeader/>` 与 `<w:cantSplit/>`；跨页延伸至第二页时，自动仅在第二页顶端重复列标题表头，第二页绝不重复大标题。
-4. **动态页码规范（仿宋4号字 1/2 格式）**：
-   - 页脚居中，格式严格为“当前页/总页数”（如 1/2）；
-   - 通过底层 XML 域代码，将页码中的三个字符（PAGE 域字符、斜杠“/”、NUMPAGES 域字符）外层及每个 Run 节点全部显式注入仿宋 4 号属性（sz=28），杜绝任何软件降级。
+4. **动态页码规范（仿宋小四号字 12pt）**：
+   - 页脚默认居中，格式优先为“当前页/总页数”（如 `1/2`，三字符无空格）；若需中文总页式，统一采用**数字左右严格对称留 1 个半角空格**的 `第 1 页 共 2 页`（`<w:t xml:space="preserve">第 </w:t>`、`PAGE`、`<w:t xml:space="preserve"> 页 共 </w:t>`、`NUMPAGES`、`<w:t xml:space="preserve"> 页</w:t>`），严禁单侧留空格，且所有带首尾空格的 `<w:t>` 必须加 `xml:space="preserve"` 防止被 Word 吞掉空格。
+   - 字体与字号：通过底层 XML 域代码，将页码外层及每个 Run 节点全部显式锁定为**仿宋小四号（`12pt`，即 `sz=24`、`szCs=24`）**，不随正文四号放大，杜绝任何软件降级。
 
 #### （3）Python 自动化构建 Word（docx）代码模板
 ```python
@@ -235,7 +235,7 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
     section.left_margin = Cm(2.8)
     section.right_margin = Cm(2.8)
 
-    # 1. 注入规范页脚 (仿宋4号，1/2 三字符完全锁定)
+    # 1. 注入规范页脚 (仿宋小四号 sz=24，若用中文总页式请在 <w:t> 使用 xml:space="preserve" 写“第 ”、“ 页 共 ”、“ 页”)
     footer = section.footer
     footer.is_linked_to_previous = False
     old_p = footer.paragraphs[0]
@@ -248,20 +248,20 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
         <w:jc w:val="center"/>
         <w:rPr>
           <w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/>
-          <w:sz w:val="28"/><w:szCs w:val="28"/>
+          <w:sz w:val="24"/><w:szCs w:val="24"/>
         </w:rPr>
       </w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t>1</w:t></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t>/</w:t></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:t>1</w:t></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>1</w:t></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>/</w:t></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>1</w:t></w:r>
+      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
     </w:p>
     ''' % nsdecls('w')
     footer._element.append(parse_xml(footer_xml))
