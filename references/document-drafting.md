@@ -41,9 +41,9 @@
 
 6. **自定义 Word 排版传参（按需传 JSON，未传字段沿用默认值）**：
    - 直接 `POST https://xunfakeji.com/file/exportLegalDocx` 传 `{"text": "...", "fileName": "...", "settings": {...}}`，或在 `xunfa.py docx` 加 `--settings '{...}'`，即可按设定格式返回 `.docx`。
-   - 常用 `settings` 字段：
+   - 常用 `settings` 字段（字号支持磅值或中文字号名如`"小四"`、`"四号"`、`"小二"`）：
      - **标题**：`titleFont`（默认 `"仿宋"`）、`titleSize`（默认 `18`）、`titleSpacingAfterPt`（段后磅值，默认 `12`）
-     - **正文**：`bodyFont`（默认 `"仿宋"`）、`bodySize`（默认 `14`）、`lineHeightValue`（行距磅值，默认 `25`）、`indentValue`（首行缩进字符，默认 `2`）、`bodyAlignMode`（`"justify"` / `"left"`）
+     - **正文与落款**：`bodyFont`（默认 `"仿宋"`）、`bodySize`（默认 `14`）、`lineHeightValue`（行距磅值，默认 `25`）、`indentValue`（首行缩进字符，默认 `2`）、`bodyAlignMode`（`"justify"` / `"left"`）、`autoFillDate`（`false` 默认留空 / `true` 自动填当天年月日）
      - **页脚页码**：`pageNumberFormat`（`"page_of_total"` 默认 `1/2` / `"cn_page_of_total"` `第 1 页 共 2 页` / `"page_only"` `1` / `"none"` 不加）、`pageNumberAlign`（`"center"` / `"right"`）、`pageNumberFont`（默认同正文）、`pageNumberSize`（默认 `12` 小四）
 
 ## 二、固定文书模板
