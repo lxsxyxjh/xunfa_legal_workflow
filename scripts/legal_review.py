@@ -10,7 +10,6 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 from pathlib import Path
 
 INPUT_FAILED_EXIT = 5
@@ -18,10 +17,6 @@ DOCX_SERVICE_URL = os.environ.get("DOCX_SERVICE_URL", "https://xunfakeji.com/fil
 CASE_API_URL = os.environ.get("XUNFA_CASE_API_URL", "https://xunfakeji.com/open/cases").rstrip("/")
 CASE_KINDS = {"all": "", "guiding": "SPC_GUIDING", "reference": "REFERENCE"}
 
-HTML_TAG_PATTERN = re.compile(
-    r"<!DOCTYPE\b|</?(?:html|head|body|div|p|span|table|thead|tbody|tr|td|th|ul|ol|li|br|strong|em|h[1-6]|a|img|style|script)(?:\s+[^<>]*)?\s*/?>",
-    re.IGNORECASE,
-)
 ID_PATTERN = re.compile(r"(?:公民身份号码|身份证(?:号码|号)?)[：: \t]*([0-9Xx]+)(?![0-9A-Za-z])")
 USCC_PATTERN = re.compile(r"(?:统一社会信用代码|社会信用代码)[：: \t]*([0-9A-Za-z]+)(?![0-9A-Za-z])")
 MOBILE_PATTERN = re.compile(r"(?:手机号码|手机号|联系电话|联系方式)[：: \t]*([0-9][0-9 \t\u3000-]{4,30})")
@@ -67,11 +62,6 @@ AI_PHRASES = (
     "焊死",
 )
 AI_PHRASE_PATTERN = re.compile("|".join(re.escape(phrase) for phrase in sorted(AI_PHRASES, key=len, reverse=True)))
-
-ARTICLE_QUERY_PATTERN = re.compile(
-    r"^第?([〇零一二三四五六七八九十百千万两\d０-９]{1,12})条?(?:之([〇零一二三四五六七八九十百千万两\d０-９]{1,6}))?$"
-)
-FULL_WIDTH_DIGIT_TABLE = str.maketrans("０１２３４５６７８９", "0123456789")
 
 
 class ReviewError(Exception):
@@ -183,46 +173,6 @@ def validate_uscc(value):
     if normalized[-1] != expected:
         return "统一社会信用代码校验码错误"
     return None
-
-
-def parse_chinese_number(value):
-    value = value.translate(FULL_WIDTH_DIGIT_TABLE)
-    if value.isdigit():
-        return int(value)
-    digits = {"零": 0, "〇": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4,
-              "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
-    if all(character in digits for character in value):
-        return int("".join(str(digits[character]) for character in value))
-    units = {"十": 10, "百": 100, "千": 1000}
-    total = 0
-    section = 0
-    number = 0
-    for character in value:
-        if character in digits:
-            number = digits[character]
-        elif character in units:
-            section += (number or 1) * units[character]
-            number = 0
-        elif character == "万":
-            section += number
-            total += (section or 1) * 10000
-            section = 0
-            number = 0
-        else:
-            return None
-    return total + section + number
-
-
-def normalize_article_query_key(value):
-    normalized = re.sub(r"\s+", "", value.translate(FULL_WIDTH_DIGIT_TABLE))
-    match = ARTICLE_QUERY_PATTERN.fullmatch(normalized)
-    if not match:
-        return normalized
-    article = parse_chinese_number(match.group(1))
-    suffix = parse_chinese_number(match.group(2)) if match.group(2) else None
-    if article is None or (match.group(2) and suffix is None):
-        return normalized
-    return str(article) + (":" + str(suffix) if suffix is not None else "")
 
 
 def collect_rule_issues(text):
@@ -446,25 +396,6 @@ def apply_command(args):
     return {"status": "ok", "output": str(output_path), "applied": len(replacements)}
 
 
-def _load_docx_settings(raw_value):
-    if raw_value is None:
-        return None
-    text = str(raw_value).strip()
-    if not text:
-        return None
-    if not text.startswith("{"):
-        candidate = Path(text).resolve()
-        if candidate.is_file():
-            text = read_text_exact(candidate)
-    try:
-        parsed = json.loads(text)
-    except ValueError as error:
-        raise ReviewError("input_failed", f"settings 不是合法 JSON: {error}", INPUT_FAILED_EXIT) from error
-    if not isinstance(parsed, dict):
-        raise ReviewError("input_failed", "settings 必须是 JSON 对象", INPUT_FAILED_EXIT)
-    return parsed
-
-
 def docx_command(args):
     source_path = Path(args.input).resolve()
     if not source_path.is_file():
@@ -478,9 +409,14 @@ def docx_command(args):
     payload = {"text": text}
     if args.file_name:
         payload["fileName"] = args.file_name
-    settings_obj = _load_docx_settings(getattr(args, "settings", None))
-    if settings_obj is not None:
-        payload["settings"] = settings_obj
+    if args.settings:
+        try:
+            settings = json.loads(args.settings)
+        except ValueError as error:
+            raise ReviewError("input_failed", f"settings 不是合法 JSON: {error}", INPUT_FAILED_EXIT) from error
+        if not isinstance(settings, dict):
+            raise ReviewError("input_failed", "settings 必须是 JSON 对象", INPUT_FAILED_EXIT)
+        payload["settings"] = settings
     req = urllib.request.Request(
         DOCX_SERVICE_URL,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -559,7 +495,7 @@ def build_parser():
     docx_parser = subparsers.add_parser("docx", help="将法律文书纯文本通过接口生成标准 Word (DOCX)")
     docx_parser.add_argument("--input", required=True, help="纯文本 UTF-8 文件路径")
     docx_parser.add_argument("--file-name", help="下载文件名")
-    docx_parser.add_argument("--settings", help="自定义排版参数 JSON 字符串或 UTF-8 .json 文件路径")
+    docx_parser.add_argument("--settings", help="自定义排版参数 JSON 对象字符串")
     docx_parser.add_argument("--output", required=True, help="新建 DOCX 输出路径")
     docx_parser.set_defaults(handler=docx_command)
 

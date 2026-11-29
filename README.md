@@ -83,11 +83,7 @@ python scripts/xunfa.py apply \
 ```bash
 python scripts/xunfa.py docx --input corrected.txt --output "民事起诉状.docx"
 ```
-如需自定义标题段后、字号、页脚页码等格式，可通过 `--settings` 传入 JSON 字符串或 `.json` 配置文件（未传字段沿用默认规范）：
-```bash
-python scripts/xunfa.py docx --input corrected.txt --output "民事起诉状.docx" \
-  --settings '{"titleSpacingAfterPt": 18, "pageNumberFormat": "cn_page_of_total", "pageNumberSize": 12}'
-```
+如需自定义格式，可通过 `--settings '{"..."}'` 或直接向 `DOCX_SERVICE_URL` 提交 `{"text": ..., "settings": {...}}` 返回设定版式（常用字段见 [文书起草规范](references/document-drafting.md)）。
 
 ---
 
