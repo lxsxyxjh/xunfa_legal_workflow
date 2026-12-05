@@ -44,6 +44,7 @@
    - 常用 `settings` 字段（字号支持磅值或中文字号名如`"小四"`、`"四号"`、`"小二"`）：
      - **标题**：`titleFont`（默认 `"仿宋"`）、`titleSize`（默认 `18`）、`titleSpacingAfterPt`（段后磅值，默认 `12`）
      - **正文与落款**：`bodyFont`（默认 `"仿宋"`）、`bodySize`（默认 `14`）、`lineHeightValue`（行距磅值，默认 `25`）、`indentValue`（首行缩进字符，默认 `2`）、`bodyAlignMode`（`"justify"` / `"left"`）、`autoFillDate`（`false` 默认留空 / `true` 自动填当天年月日）
+     - **页边距预设**：`pageMarginPreset`（`"normal"` 默认Word普通上/下2.54cm、左/右3.18cm / `"official"` 党政机关公文上3.7cm、下3.5cm、左2.8cm、右2.6cm）
      - **页脚页码**：`pageNumberFormat`（`"page_of_total"` 默认 `1/2` / `"cn_page_of_total"` `第 1 页 共 2 页` / `"page_only"` `1` / `"none"` 不加）、`pageNumberAlign`（`"center"` / `"right"`）、`pageNumberFont`（默认同正文）、`pageNumberSize`（默认 `12` 小四）
 
 ## 二、固定文书模板
@@ -211,14 +212,15 @@
 
 #### （2）标准 Word 表格版式与排版强规范
 1. **页面与字体字号规范**：
-   - 版面边距：标准 A4 页面，上边距 2.54 cm，下边距 2.54 cm，左边距 2.80 cm，右边距 2.80 cm；
+   - 版面边距：标准 A4 页面（21.0 cm × 29.7 cm），Word 默认普通页边距：上边距 2.54 cm，下边距 2.54 cm，左边距 3.18 cm，右边距 3.18 cm；
+   - 段落与兼容设置：全文段落关闭孤行控制（`<w:widowControl w:val="0"/>`）、开启允许西文在单词中间换行（`<w:wordWrap w:val="0"/>`），文档兼容项开启为尾部空格添加下划线（`word/settings.xml` 写入 `<w:compat><w:ulTrailSpace/></w:compat>`）；
    - 大标题排版：居中放置于表格正上方（独立段落，不放在表格内部），字体统一为“仿宋小二号（18pt）”，加粗，保留段后 12pt 间距；
    - 表格与正文字体：全表表头、正文、序号、页码严格统一为“仿宋4号字体（14pt）”；
    - 全篇文字无缩进：表格内部所有文字彻底取消首行缩进（首行缩进=0，左缩进=0）。
-2. **表格各列对齐与列宽分配（标准 4 列表格，版心总宽约 15.6 cm）**：
-   - 第1列【序号】：列宽 1.5 cm，水平居中（CENTER），垂直居中（CENTER）；
-   - 第2列【证据名称】：列宽 4.0 cm，水平居左（LEFT），垂直居中（CENTER）；
-   - 第3列【证明目的】：列宽 8.5 cm，两端对齐（JUSTIFY），垂直居中（CENTER），多条证明目的按“1、”“2、”分行紧凑排列；
+2. **表格各列对齐与列宽分配（标准 4 列表格，版心总宽 14.6 cm，适配 A4 普通页边距 14.64 cm 版心）**：
+   - 第1列【序号】：列宽 1.4 cm，水平居中（CENTER），垂直居中（CENTER）；
+   - 第2列【证据名称】：列宽 3.8 cm，水平居左（LEFT），垂直居中（CENTER）；
+   - 第3列【证明目的】：列宽 7.8 cm，两端对齐（JUSTIFY），垂直居中（CENTER），多条证明目的按“1、”“2、”分行紧凑排列；
    - 第4列【页码】：列宽 1.6 cm，水平居中（CENTER），垂直居中（CENTER）。
 3. **第二页跨页表头自动重复（消除大标题重复）**：
    - 由于大标题位于表格正上方独立段落，表格第0行即为列标题表头【序号 | 证据名称 | 证明目的 | 页码】；
@@ -234,13 +236,37 @@ from docx.shared import Pt, Cm
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls, qn
 
+def _apply_paragraph_layout_options(p):
+    """关闭孤行控制并开启允许西文在单词中间换行（按 OOXML 顺序写入）。"""
+    p.paragraph_format.widow_control = False
+    pPr = p._p.get_or_add_pPr()
+    word_wrap = pPr.find(qn('w:wordWrap'))
+    if word_wrap is None:
+        word_wrap = parse_xml(f'<w:wordWrap {nsdecls("w")} w:val="0"/>')
+        pPr.insert_element_before(word_wrap, 'w:spacing', 'w:ind', 'w:jc', 'w:rPr', 'w:sectPr')
+    else:
+        word_wrap.set(qn('w:val'), '0')
+
+def _enable_underline_trailing_spaces(doc):
+    """在 word/settings.xml 中开启为尾部空格添加下划线。"""
+    settings = doc.settings.element
+    compat = settings.find(qn('w:compat'))
+    if compat is None:
+        compat = parse_xml(f'<w:compat {nsdecls("w")}/>')
+        settings.append(compat)
+    if compat.find(qn('w:ulTrailSpace')) is None:
+        compat.append(parse_xml(f'<w:ulTrailSpace {nsdecls("w")}/>'))
+
 def generate_evidence_docx(out_path, title_text, headers, evidence_data):
     doc = docx.Document()
     section = doc.sections[0]
+    section.page_width = Cm(21.0)
+    section.page_height = Cm(29.7)
     section.top_margin = Cm(2.54)
     section.bottom_margin = Cm(2.54)
-    section.left_margin = Cm(2.8)
-    section.right_margin = Cm(2.8)
+    section.left_margin = Cm(3.18)
+    section.right_margin = Cm(3.18)
+    _enable_underline_trailing_spaces(doc)
 
     # 1. 注入规范页脚 (仿宋小四号 sz=24，若用中文总页式请在 <w:t> 使用 xml:space="preserve" 写“第 ”、“ 页 共 ”、“ 页”)
     footer = section.footer
@@ -252,6 +278,8 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
     <w:p %s>
       <w:pPr>
         <w:pStyle w:val="Footer"/>
+        <w:widowControl w:val="0"/>
+        <w:wordWrap w:val="0"/>
         <w:jc w:val="center"/>
         <w:rPr>
           <w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/>
@@ -275,6 +303,7 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
 
     # 2. 独立大标题：仿宋小二 (18pt)，加粗居中，段后 12pt
     title_p = doc.add_paragraph()
+    _apply_paragraph_layout_options(title_p)
     title_p.alignment = docx.enum.text.WD_PARAGRAPH_ALIGNMENT.CENTER
     title_p.paragraph_format.space_before = Pt(0)
     title_p.paragraph_format.space_after = Pt(12)
@@ -306,7 +335,7 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
         </w:tblCellMar>
     ''' % nsdecls('w')))
 
-    col_widths = [Cm(1.5), Cm(4.0), Cm(8.5), Cm(1.6)]
+    col_widths = [Cm(1.4), Cm(3.8), Cm(7.8), Cm(1.6)]
 
     # 4. 表头配置：注入 tblHeader 实现跨页重复表头，注入 cantSplit 防止截断
     h_row = table.rows[0]
@@ -318,6 +347,7 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
         cell.width = col_widths[i]
         cell._tc.get_or_add_tcPr().append(parse_xml(r'<w:vAlign %s w:val="center"/>' % nsdecls('w')))
         p = cell.paragraphs[0]
+        _apply_paragraph_layout_options(p)
         p.alignment = docx.enum.text.WD_PARAGRAPH_ALIGNMENT.CENTER
         p.paragraph_format.first_line_indent = Pt(0)
         p.paragraph_format.left_indent = Pt(0)
@@ -351,6 +381,7 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
             paragraphs = val if isinstance(val, list) else [val]
             for p_idx, text in enumerate(paragraphs):
                 p = cell.paragraphs[0] if p_idx == 0 else cell.add_paragraph()
+                _apply_paragraph_layout_options(p)
                 p.alignment = alignments[c_idx]
                 p.paragraph_format.first_line_indent = Pt(0)
                 p.paragraph_format.left_indent = Pt(0)
