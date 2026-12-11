@@ -474,6 +474,14 @@ def case_detail_command(args):
     return {"status": "ok", **fetch_case_data(f"/{args.id}")}
 
 
+def evidence_command(args):
+    try:
+        import evidence_builder
+        return evidence_builder.build_evidence_package(args.manifest)
+    except Exception as error:
+        raise ReviewError("input_failed", f"证据组卷失败: {error}", INPUT_FAILED_EXIT) from error
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="寻法法律文书工具与案例库检索")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -509,6 +517,10 @@ def build_parser():
     case_detail = subparsers.add_parser("case-detail", help="读取一条入库案例详情")
     case_detail.add_argument("--id", required=True, type=int, help="case-search 返回的 id")
     case_detail.set_defaults(handler=case_detail_command)
+
+    evidence_parser = subparsers.add_parser("evidence", help="按 JSON 清单一步生成证据材料 PDF（WPS原生右下角页码）及标准 Word 证据目录")
+    evidence_parser.add_argument("--manifest", required=True, help="证据组卷清单 UTF-8 JSON 文件路径")
+    evidence_parser.set_defaults(handler=evidence_command)
     return parser
 
 
