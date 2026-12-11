@@ -195,7 +195,7 @@
 
 #### （1）实体内容与实务逻辑规则
 1. **证据取舍边界**：
-   - 严禁列入纯诉讼程序材料：原告身份证复印件、律所内部手续（委托合同、授权委托书、谈话笔录、保证书）仅属于立案和代理权限审查材料，绝对不列入证据目录；
+   - 严禁列入纯诉讼程序材料：原告/申请人的营业执照正副本、法定代表人身份证明及身份证复印件、律所内部手续（委托合同、授权委托书、谈话笔录、保证书）仅属于立案/复议主体和代理权限审查材料，绝对不列入证据目录；
    - 被告主体证明入列：被告企业信用信息公示系统查询信息（或被告身份证复印件）可列入证据目录序号1，证明被告合法的民事诉讼主体资格；
    - 坚决剔除无关材料：与案涉待证事实无实质关联或无证明效力的材料一律剔除，避免证据冗余与无效举证。
 2. **缺件占位红线（应当补充才占位，严禁自制伪造与臆测凑项）**：
@@ -221,7 +221,7 @@
    - 第1列【序号】：列宽 1.4 cm，水平居中（CENTER），垂直居中（CENTER）；
    - 第2列【证据名称】：列宽 3.8 cm，水平居左（LEFT），垂直居中（CENTER）；
    - 第3列【证明目的】：列宽 7.8 cm，两端对齐（JUSTIFY），垂直居中（CENTER），多条证明目的按“1、”“2、”分行紧凑排列；
-   - 第4列【页码】：列宽 1.6 cm，水平居中（CENTER），垂直居中（CENTER）。
+   - 第4列【页码】：列宽 1.6 cm，水平居中（CENTER），垂直居中（CENTER）；页码列仅填纯数字或起止范围（如 `1`、`1-12`），严禁加“第”“页”或“复印件”等字样。
 3. **第二页跨页表头自动重复（消除大标题重复）**：
    - 由于大标题位于表格正上方独立段落，表格第0行即为列标题表头【序号 | 证据名称 | 证明目的 | 页码】；
    - 在表格第0行（header_row）的 trPr 中注入 `<w:tblHeader/>` 与 `<w:cantSplit/>`；跨页延伸至第二页时，自动仅在第二页顶端重复列标题表头，第二页绝不重复大标题。
@@ -392,6 +392,38 @@ def generate_evidence_docx(out_path, title_text, headers, evidence_data):
                 run.font.name = '仿宋'
                 run._r.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), '仿宋')
                 run.font.size = Pt(14)
+
+    # 6. 表格下方落款（与 FormatToLegalDocx.java 同源：右对齐、仿宋4号、签章留空20个不间断空格、日期留空5个不间断空格）
+    sp_blank = doc.add_paragraph()
+    _apply_paragraph_layout_options(sp_blank)
+    sp_blank.paragraph_format.space_before = Pt(12)
+    sp_blank.paragraph_format.space_after = Pt(0)
+
+    sig_p = doc.add_paragraph()
+    _apply_paragraph_layout_options(sig_p)
+    sig_p.alignment = docx.enum.text.WD_PARAGRAPH_ALIGNMENT.RIGHT
+    sig_p.paragraph_format.first_line_indent = Pt(0)
+    sig_p.paragraph_format.right_indent = Pt(0)
+    sig_p.paragraph_format.space_before = Pt(0)
+    sig_p.paragraph_format.space_after = Pt(0)
+    sig_p.paragraph_format.line_spacing = Pt(25)
+    sig_run = sig_p.add_run("提交人：" + "\u00a0" * 20)  # 按文书场景替换为“申请人：”或“具状人：”
+    sig_run.font.name = '仿宋'
+    sig_run._r.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), '仿宋')
+    sig_run.font.size = Pt(14)
+
+    date_p = doc.add_paragraph()
+    _apply_paragraph_layout_options(date_p)
+    date_p.alignment = docx.enum.text.WD_PARAGRAPH_ALIGNMENT.RIGHT
+    date_p.paragraph_format.first_line_indent = Pt(0)
+    date_p.paragraph_format.right_indent = Pt(0)
+    date_p.paragraph_format.space_before = Pt(0)
+    date_p.paragraph_format.space_after = Pt(0)
+    date_p.paragraph_format.line_spacing = Pt(25)
+    date_run = date_p.add_run("年" + "\u00a0" * 5 + "月" + "\u00a0" * 5 + "日")
+    date_run.font.name = '仿宋'
+    date_run._r.get_or_add_rPr().get_or_add_rFonts().set(qn('w:eastAsia'), '仿宋')
+    date_run.font.size = Pt(14)
 
     doc.save(out_path)
 ```
