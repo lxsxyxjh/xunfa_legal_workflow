@@ -2,6 +2,7 @@
 import argparse
 import datetime
 import hashlib
+import io
 import json
 import os
 import re
@@ -10,6 +11,8 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 INPUT_FAILED_EXIT = 5
@@ -396,6 +399,23 @@ def apply_command(args):
     return {"status": "ok", "output": str(output_path), "applied": len(replacements)}
 
 
+def check_exported_tables(text, content):
+    # 只识别带行的完整HTML表格或Markdown分隔行，正文里的标签示例不计入。
+    has_html = re.search(r"<table\b[^>]*>\s*(?:(?:<col[^>]*>|</colgroup>|<thead>|<tbody>)\s*)*<tr\b", text, re.I)
+    has_markdown = re.search(r"(?m)^[^\r\n]*\|[^\r\n]*\r?\n[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*\|[ \t]*(?::?-{3,}:?|\r?$)", text)
+    if not has_html and not has_markdown:
+        return
+    # 旧版服务也会返回成功，只认正文原生表格，排除页眉、页脚中的排版表格。
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as docx:
+            root = ET.fromstring(docx.read("word/document.xml"))
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as error:
+        raise ReviewError("request_failed", "导出服务未返回有效的Word文档", INPUT_FAILED_EXIT) from error
+    namespace = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+    if root.find("w:body/w:tbl", namespace) is None:
+        raise ReviewError("request_failed", "导出结果缺少原生表格，请确认导出服务已更新", INPUT_FAILED_EXIT)
+
+
 def docx_command(args):
     source_path = Path(args.input).resolve()
     if not source_path.is_file():
@@ -426,8 +446,14 @@ def docx_command(args):
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             content = resp.read()
+    except urllib.error.HTTPError as error:
+        if error.code in (400, 413):
+            reason = "请检查表格行列和合并范围" if error.code == 400 else "正文超过5万字符或表格过大，请分段导出"
+            raise ReviewError("input_failed", reason, INPUT_FAILED_EXIT) from error
+        raise ReviewError("request_failed", f"Word 导出接口请求失败: {error}", INPUT_FAILED_EXIT) from error
     except Exception as error:
         raise ReviewError("request_failed", f"Word 导出接口请求失败: {error}", INPUT_FAILED_EXIT) from error
+    check_exported_tables(payload["text"], content)
     try:
         with output_path.open("xb") as f:
             f.write(content)
@@ -500,8 +526,8 @@ def build_parser():
     apply_parser.add_argument("--output", required=True, help="修正版文本输出路径")
     apply_parser.set_defaults(handler=apply_command)
 
-    docx_parser = subparsers.add_parser("docx", help="将法律文书纯文本通过接口生成标准 Word (DOCX)")
-    docx_parser.add_argument("--input", required=True, help="纯文本 UTF-8 文件路径")
+    docx_parser = subparsers.add_parser("docx", help="将法律文书正文及表格导出为标准 Word (DOCX)")
+    docx_parser.add_argument("--input", required=True, help="UTF-8 文书路径，支持 Markdown 表格及 HTML 表格")
     docx_parser.add_argument("--file-name", help="下载文件名")
     docx_parser.add_argument("--settings", help="自定义排版参数 JSON 对象字符串")
     docx_parser.add_argument("--output", required=True, help="新建 DOCX 输出路径")

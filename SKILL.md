@@ -13,7 +13,9 @@ description: 诉讼文书起草、检查改错、证据组卷与标准Word导出
 2. **证据目录与证据材料 PDF 组卷（必走内置命令）**：阅读 [证据组卷规范](references/evidence-assembly.md)，编写 UTF-8 JSON 清单并调用 `python scripts/xunfa.py evidence --manifest <manifest.json>` 一步产出《证据材料.pdf》（WPS 原生右下角 18pt 纯阿拉伯数字页码、自动拉平旋转页、书签）与《证据目录.docx》（标准 4 列纯数字页码自动回填、右对齐签章落款），**严禁 AI 手写 PDF/Word 组卷或页码脚本**。
    - 剔除程序材料（原告/申请人营业执照、法定代表人身份证明及身份证、律所委托手续不入目录）；应当补充才占位、严禁伪造；合并关联证据用顿号“、”，裁判/鉴定文书剔除“附相关法条”，有旋转页时抽检渲染图。
 3. **文书核验与 Word 交付**：
-   - 聊天展示整篇正文用单个标准 text 代码块；起草或修改完成后必须运行 `scripts/xunfa.py prepare`（确认 `itemErrors: 0`、`ruleIssues: 0`）并用 `scripts/xunfa.py docx` 导出 Word；需自定义标题段后、页脚页码、字体行距或自动填日期时，在导出接口或 `--settings` 传入排版 JSON（字段见 [文书起草规范](references/document-drafting.md)）。
+   - 源文有表格时，按原位置保留表头层级、行列对应、合并范围及空白单元格。新起草时，明细、对账、分项计算等需要逐项比对的内容可用表格，简短事实和论证用正文。先读[文书起草规范](references/document-drafting.md)的表格规则。普通单层表头用Markdown，跨行、跨列、多级表头或无表头用HTML表格。
+   - 需要在聊天展示全文时，无表格沿用单个text代码块。有表格就按原顺序展示正文和可读表格，复杂合并可在聊天中展开表头并说明分组，交付的Word保留合并。除非用户要求源码，聊天中不展示HTML标签。
+   - 起草或修改完成后必须运行 `scripts/xunfa.py prepare`（确认 `itemErrors: 0`、`ruleIssues: 0`）并用 `scripts/xunfa.py docx` 导出 Word；需自定义标题段后、页脚页码、字体行距或自动填日期时，在导出接口或 `--settings` 传入排版 JSON（字段见 [文书起草规范](references/document-drafting.md)）。
    - 优先输出至用户指定案件目录（多案分立子目录），未指定时落工作区根目录；多次修订或重名按“（1）”、“（2）”顺次命名，回复直接聚焦改动点与成品路径，不重复刷屏全文。
 4. **诉讼与司法文书检查与修订**：检查起诉状、答辩状、上诉状、申请书、判决书等诉讼与司法文书时，参阅 [法律文书检查](references/document-review.md)，运行 `prepare` 和 `apply` 引擎完成零篡改修订。合同及和解协议审查交由 `xunfa-contract-review` 技能处理。
 5. **企业、法条与案例检索**：

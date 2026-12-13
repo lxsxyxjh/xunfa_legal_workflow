@@ -278,7 +278,7 @@ def _format_run(run, font_name="仿宋", size_pt=14, bold=False):
 
 def _generate_evidence_docx(out_path, title_text, signer, evidence_data):
     import docx
-    from docx.enum.table import WD_TABLE_ALIGNMENT
+    from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT, WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
     from docx.oxml import parse_xml
     from docx.oxml.ns import nsdecls
@@ -290,54 +290,38 @@ def _generate_evidence_docx(out_path, title_text, signer, evidence_data):
     section.page_height = Cm(29.7)
     section.top_margin = Cm(2.54)
     section.bottom_margin = Cm(2.54)
-    section.left_margin = Cm(3.18)
-    section.right_margin = Cm(3.18)
+    section.left_margin = section.right_margin = Pt(90)
+    section.header_distance = section.footer_distance = Pt(36)
     _enable_underline_trailing_spaces(doc)
 
-    # 1. 页脚：仿宋小四号 (sz=24)，居中 1/2
-    footer = section.footer
-    footer.is_linked_to_previous = False
-    old_p = footer.paragraphs[0]
-    old_p._p.getparent().remove(old_p._p)
-    footer_xml = (
-        r'''
-    <w:p %s>
-      <w:pPr>
-        <w:pStyle w:val="Footer"/>
-        <w:widowControl w:val="0"/>
-        <w:wordWrap w:val="0"/>
-        <w:jc w:val="center"/>
-        <w:rPr>
-          <w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/>
-          <w:sz w:val="24"/><w:szCs w:val="24"/>
-        </w:rPr>
-      </w:pPr>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>1</w:t></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>/</w:t></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:instrText xml:space="preserve"> NUMPAGES </w:instrText></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="separate"/></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>1</w:t></w:r>
-      <w:r><w:rPr><w:rFonts w:ascii="仿宋" w:eastAsia="仿宋" w:hAnsi="仿宋" w:cs="仿宋"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r>
-    </w:p>
-    '''
-        % nsdecls("w")
-    )
-    footer._element.append(parse_xml(footer_xml))
+    # 与普通文书相同，使用当前页及总页数字段，页码随分页更新。
+    footer = section.footer.paragraphs[0]
+    _apply_paragraph_layout_options(footer)
+    footer.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+    footer.paragraph_format.space_before = footer.paragraph_format.space_after = Pt(0)
+    footer.paragraph_format.line_spacing = 1.0
+    for field in ("PAGE", "NUMPAGES"):
+        if field == "NUMPAGES":
+            _format_run(footer.add_run("/"), size_pt=12)
+        run = footer.add_run()
+        _format_run(run, size_pt=12)
+        run._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>'))
+        run._r.append(parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> {field} </w:instrText>'))
+        run._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="separate"/>'))
+        run.add_text("1")
+        run._r.append(parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>'))
 
-    # 2. 独立大标题：仿宋小二 (18pt)，加粗居中，段后 12pt
+    # 标题和表头尽量保持在同一页。
     title_p = doc.add_paragraph()
     _apply_paragraph_layout_options(title_p)
     title_p.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
     title_p.paragraph_format.space_before = Pt(0)
     title_p.paragraph_format.space_after = Pt(12)
+    title_p.paragraph_format.line_spacing = Pt(25)
+    title_p.paragraph_format.keep_with_next = True
     _format_run(title_p.add_run(title_text), "仿宋", 18, True)
 
-    # 3. 标准 4 列表格 (1.4 / 3.8 / 7.8 / 1.6 cm)
+    # 四列固定布局，页码列按实际页码范围留宽。
     table = doc.add_table(rows=1, cols=4)
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
@@ -361,84 +345,59 @@ def _generate_evidence_docx(out_path, title_text, signer, evidence_data):
         parse_xml(
             r'''
         <w:tblCellMar %s>
-            <w:top w:w="120" w:type="dxa"/><w:left w:w="160" w:type="dxa"/>
-            <w:bottom w:w="120" w:type="dxa"/><w:right w:w="160" w:type="dxa"/>
+            <w:top w:w="45" w:type="dxa"/><w:left w:w="75" w:type="dxa"/>
+            <w:bottom w:w="45" w:type="dxa"/><w:right w:w="75" w:type="dxa"/>
         </w:tblCellMar>
     '''
             % nsdecls("w")
         )
     )
 
-    col_widths = [Cm(1.4), Cm(3.8), Cm(7.8), Cm(1.6)]
-    headers = ["序号", "证据名称", "证明目的", "页码"]
-    h_row = table.rows[0]
-    h_row._tr.get_or_add_trPr().append(parse_xml(r"<w:tblHeader %s/>" % nsdecls("w")))
-    h_row._tr.get_or_add_trPr().append(parse_xml(r"<w:cantSplit %s/>" % nsdecls("w")))
-    for i, h in enumerate(headers):
-        cell = h_row.cells[i]
-        cell.width = col_widths[i]
-        cell._tc.get_or_add_tcPr().append(parse_xml(r'<w:vAlign %s w:val="center"/>' % nsdecls("w")))
-        p = cell.paragraphs[0]
-        _apply_paragraph_layout_options(p)
-        p.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
-        p.paragraph_format.first_line_indent = Pt(0)
-        p.paragraph_format.left_indent = Pt(0)
-        p.paragraph_format.space_before = Pt(0)
-        p.paragraph_format.space_after = Pt(0)
-        _format_run(p.add_run(h), "仿宋", 14, True)
+    page_chars = max((len(item["page"]) for item in evidence_data), default=0)
+    page_width = max(Cm(1.6), Pt(page_chars * 6 + 10))
+    usable = section.page_width - section.left_margin - section.right_margin
+    widths = [Cm(1.4), Cm(3.8), usable - Cm(5.2) - page_width, page_width]
+    for column, width in zip(table.columns, widths):
+        column.width = width
 
-    alignments = [
-        WD_PARAGRAPH_ALIGNMENT.CENTER,
-        WD_PARAGRAPH_ALIGNMENT.LEFT,
-        WD_PARAGRAPH_ALIGNMENT.JUSTIFY,
-        WD_PARAGRAPH_ALIGNMENT.CENTER,
-    ]
-    for item in evidence_data:
-        row = table.add_row()
-        row._tr.get_or_add_trPr().append(parse_xml(r"<w:cantSplit %s/>" % nsdecls("w")))
-        vals = [item["num"], item["name"], item["goals"], item["page"]]
-        for c_idx in range(4):
-            cell = row.cells[c_idx]
-            cell.width = col_widths[c_idx]
-            cell._tc.get_or_add_tcPr().append(parse_xml(r'<w:vAlign %s w:val="center"/>' % nsdecls("w")))
-            val = vals[c_idx]
-            paras = val if isinstance(val, list) else [val]
-            for p_idx, text in enumerate(paras):
-                p = cell.paragraphs[0] if p_idx == 0 else cell.add_paragraph()
+    alignments = [WD_PARAGRAPH_ALIGNMENT.CENTER, WD_PARAGRAPH_ALIGNMENT.LEFT,
+                  WD_PARAGRAPH_ALIGNMENT.JUSTIFY, WD_PARAGRAPH_ALIGNMENT.CENTER]
+
+    def write_row(row, values, header=False):
+        props = row._tr.get_or_add_trPr()
+        props.append(parse_xml(f'<w:cantSplit {nsdecls("w")}/>'))
+        if header:
+            props.append(parse_xml(f'<w:tblHeader {nsdecls("w")}/>'))
+        for index, (cell, value) in enumerate(zip(row.cells, values)):
+            cell.width = widths[index]
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+            paragraphs = value if isinstance(value, list) else [value]
+            for pos, text in enumerate(paragraphs or [""]):
+                p = cell.add_paragraph() if pos else cell.paragraphs[0]
                 _apply_paragraph_layout_options(p)
-                p.alignment = alignments[c_idx]
-                p.paragraph_format.first_line_indent = Pt(0)
-                p.paragraph_format.left_indent = Pt(0)
-                p.paragraph_format.space_before = Pt(0)
-                p.paragraph_format.space_after = Pt(0)
-                p.paragraph_format.line_spacing = 1.15
-                _format_run(p.add_run(str(text)), "仿宋", 14, False)
+                p.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER if header else alignments[index]
+                fmt = p.paragraph_format
+                fmt.first_line_indent = fmt.left_indent = fmt.right_indent = Pt(0)
+                fmt.space_before = fmt.space_after = Pt(0)
+                fmt.line_spacing = 1.0
+                _format_run(p.add_run(str(text)), size_pt=12, bold=header)
 
-    # 4. 表格下方落款（与 FormatToLegalDocx.java 同源）
-    sp_blank = doc.add_paragraph()
-    _apply_paragraph_layout_options(sp_blank)
-    sp_blank.paragraph_format.space_before = Pt(12)
-    sp_blank.paragraph_format.space_after = Pt(0)
+    write_row(table.rows[0], ["序号", "证据名称", "证明目的", "页码"], header=True)
+    for item in evidence_data:
+        write_row(table.add_row(), [item["num"], item["name"], item["goals"], item["page"]])
 
-    sig_p = doc.add_paragraph()
-    _apply_paragraph_layout_options(sig_p)
-    sig_p.alignment = WD_PARAGRAPH_ALIGNMENT.RIGHT
-    sig_p.paragraph_format.first_line_indent = Pt(0)
-    sig_p.paragraph_format.right_indent = Pt(0)
-    sig_p.paragraph_format.space_before = Pt(0)
-    sig_p.paragraph_format.space_after = Pt(0)
-    sig_p.paragraph_format.line_spacing = Pt(25)
-    _format_run(sig_p.add_run(f"{signer}：" + "\u00a0" * 20), "仿宋", 14, False)
-
-    date_p = doc.add_paragraph()
-    _apply_paragraph_layout_options(date_p)
-    date_p.alignment = WD_PARAGRAPH_ALIGNMENT.RIGHT
-    date_p.paragraph_format.first_line_indent = Pt(0)
-    date_p.paragraph_format.right_indent = Pt(0)
-    date_p.paragraph_format.space_before = Pt(0)
-    date_p.paragraph_format.space_after = Pt(0)
-    date_p.paragraph_format.line_spacing = Pt(25)
-    _format_run(date_p.add_run("年" + "\u00a0" * 5 + "月" + "\u00a0" * 5 + "日"), "仿宋", 14, False)
+    # 与Java默认手签位置一致，签名行跟随日期分页。
+    gap = "\u00a0" * 5
+    for index, text in enumerate((signer + "：" + "\u00a0" * 20, f"年{gap}月{gap}日")):
+        p = doc.add_paragraph()
+        _apply_paragraph_layout_options(p)
+        p.alignment = WD_PARAGRAPH_ALIGNMENT.RIGHT
+        fmt = p.paragraph_format
+        fmt.first_line_indent = fmt.left_indent = fmt.right_indent = Pt(0)
+        fmt.space_before = fmt.space_after = Pt(0)
+        fmt.line_spacing = Pt(25)
+        fmt.keep_with_next = index == 0
+        _format_run(p.add_run(text))
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     doc.save(out_path)
@@ -461,7 +420,7 @@ def build_evidence_package(manifest_path):
         raise ValueError("manifest.pdf_output 不能为空")
 
     title_text = cfg.get("title") or "证据目录"
-    signer = (cfg.get("signer") or "提交人").rstrip("：:")
+    signer = (cfg.get("signer") or "").strip().rstrip("：:").rstrip() or "提交人"
 
     raw_pdf = pymupdf.open()
     bookmarks = []
