@@ -60,8 +60,13 @@ AI_PHRASES = (
     "切断",
     "闭环",
     "焊死",
+    "锁死",
+    "喂思路",
+    "迅速了断",
 )
 AI_PHRASE_PATTERN = re.compile("|".join(re.escape(phrase) for phrase in sorted(AI_PHRASES, key=len, reverse=True)))
+STATUTE_YEAR_PATTERN = re.compile(r"《[^》]{2,40}[（(](?:19|20)\d{2}(?:年)?(?:修正|修订|修改|颁布)[）)]》")
+TOOL_SOURCE_PATTERN = re.compile(r"来源[：:]\s*(?:寻法|元典[^\s，,）)》]*)")
 
 
 class ReviewError(Exception):
@@ -245,6 +250,14 @@ def collect_rule_issues(text):
         issues.append(make_issue("AI味问题", match.start(), match.end(), match.group(0),
                                  "检测到典型AI味套话或伪专业黑话，建议删除或改为客观事实陈述"))
 
+    for match in STATUTE_YEAR_PATTERN.finditer(text):
+        issues.append(make_issue("AI味问题", match.start(), match.end(), match.group(0),
+                                 "法条名称不应附带修订年份括号，请直接写现行法规全称"))
+
+    for match in TOOL_SOURCE_PATTERN.finditer(text):
+        issues.append(make_issue("AI味问题", match.start(), match.end(), match.group(0),
+                                 "交付文书与报告中严禁标注检索工具来源（如寻法/元典）"))
+
     issues.extend(find_unbalanced_punctuation(text))
     return deduplicate_issues(issues)
 
@@ -409,6 +422,13 @@ def docx_command(args):
     payload = {"text": text}
     if args.file_name:
         payload["fileName"] = args.file_name
+    merged_settings = {}
+    if getattr(args, "brand", None) == "jingsh":
+        merged_settings.update({
+            "enableJingshLogo": True,
+            "enableJingshWatermark": True,
+            "enableJingshFooter": True,
+        })
     if args.settings:
         try:
             settings = json.loads(args.settings)
@@ -416,7 +436,9 @@ def docx_command(args):
             raise ReviewError("input_failed", f"settings 不是合法 JSON: {error}", INPUT_FAILED_EXIT) from error
         if not isinstance(settings, dict):
             raise ReviewError("input_failed", "settings 必须是 JSON 对象", INPUT_FAILED_EXIT)
-        payload["settings"] = settings
+        merged_settings.update(settings)
+    if merged_settings:
+        payload["settings"] = merged_settings
     req = urllib.request.Request(
         DOCX_SERVICE_URL,
         data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
@@ -508,6 +530,7 @@ def build_parser():
     docx_parser = subparsers.add_parser("docx", help="将法律文书正文及表格导出为标准 Word (DOCX)")
     docx_parser.add_argument("--input", required=True, help="UTF-8 文书路径，支持 Markdown 表格及 HTML 表格")
     docx_parser.add_argument("--file-name", help="下载文件名")
+    docx_parser.add_argument("--brand", choices=["jingsh"], help="律所品牌预设（jingsh 自动开启京师页眉、背景水印与地址页脚页码）")
     docx_parser.add_argument("--settings", help="自定义排版参数 JSON 对象字符串")
     docx_parser.add_argument("--output", required=True, help="新建 DOCX 输出路径")
     docx_parser.set_defaults(handler=docx_command)
