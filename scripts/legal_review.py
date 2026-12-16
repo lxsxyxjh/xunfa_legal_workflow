@@ -61,8 +61,14 @@ AI_PHRASES = (
     "闭环",
     "焊死",
     "锁死",
+    "钉住",
+    "三板斧",
+    "组合拳",
+    "抓手",
+    "破局",
     "喂思路",
     "迅速了断",
+    "建议代理律师",
 )
 AI_PHRASE_PATTERN = re.compile("|".join(re.escape(phrase) for phrase in sorted(AI_PHRASES, key=len, reverse=True)))
 STATUTE_YEAR_PATTERN = re.compile(r"《[^》]{2,40}[（(](?:19|20)\d{2}(?:年)?(?:修正|修订|修改|颁布)[）)]》")
