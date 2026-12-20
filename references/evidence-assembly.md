@@ -19,8 +19,8 @@ python scripts/xunfa.py evidence --manifest <manifest.json>
 
 ```json
 {
-  "title": "证据目录",
-  "signer": "申请人",
+  "title": "证据目录-原告张三提交",
+  "signer": "提交人",
   "pdf_output": "D:\\案件目录\\证据材料.pdf",
   "docx_output": "D:\\案件目录\\证据目录.docx",
   "items": [
@@ -46,7 +46,8 @@ python scripts/xunfa.py evidence --manifest <manifest.json>
 }
 ```
 
-- `signer`：落款称谓（如 `申请人`/`提交人`/`具状人`），自动右对齐并留空白日期行。
+- `title`：固定按 `证据目录-[诉讼地位][当事人姓名/名称]提交` 填写（如 `证据目录-原告周明远提交`、`证据目录-被告XX公司提交`）；若当事人不止一位或仅知诉讼地位，按实际提交方写（如 `证据目录-原告提交`）。
+- `signer`：表格下方签章落款**统一固定写 `提交人`**（不使用 `具状人` 或 `申请人`），自动右对齐并留空白日期行。
 - `docx_output`：可选；传入则生成 4 列 Word（`序号 | 证据名称 | 证明目的 | 页码`，仿宋12pt，落款仿宋14pt，居中 `1/2` 页脚）。
 - `files` 单项：字符串路径（PDF 或常见图片，自动按 EXIF 校正铺标准 A4），或对象 `{"path", "pages"（1-based 截取）, "rotate_pages"（单页顺时针旋转）, "rotate"（图片顺时针旋转）}`。
 
