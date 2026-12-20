@@ -55,9 +55,18 @@ def _append_placeholder_page(raw_pdf, evidence_name):
     import pymupdf
 
     page = raw_pdf.new_page(width=595.27, height=841.89)
-    font_path = r"C:\Windows\Fonts\simfang.ttf"
-    if not os.path.exists(font_path):
-        font_path = r"C:\Windows\Fonts\simsun.ttc"
+    # 跨平台中文字体回退（Windows仿宋/宋体，Linux文泉驿/NotoSansCJK）
+    font_candidates = (
+        r"C:\Windows\Fonts\simfang.ttf",
+        r"C:\Windows\Fonts\simsun.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/System/Library/Fonts/PingFang.ttc",
+    )
+    font_path = next((fp for fp in font_candidates if os.path.exists(fp)), None)
+    if not font_path:
+        raise RuntimeError("未找到可用的中文字体用于生成占位页")
     font = pymupdf.Font(fontfile=font_path)
     text = f"此页应当为：{evidence_name}"
     fs = 18.0
