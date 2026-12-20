@@ -2,7 +2,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
-[![Skill](https://img.shields.io/badge/Agent-Skill-orange.svg)](https://github.com/lxsxyxjh/xunfa_skill)
+[![Skill](https://img.shields.io/badge/Agent-Skill-orange.svg)](https://github.com/lxsxyxjh/xunfa_legal_workflow)
 
 面向专业律师与法律智能体（AI Agent）的诉讼与司法文书工作流规范与执行套件。支持专业诉讼文书起草、证据目录与组卷、离线规则引擎预检、零篡改校对修订以及排版规范的标准 Word（DOCX）导出（合同及和解协议审查已拆分至独立合同审查Skill处理）。
 
@@ -40,7 +40,7 @@
 ## 目录结构
 
 ```text
-xunfa_skill/
+xunfa_legal_workflow/
 ├── SKILL.md                          # 智能体技能主规范文件（定义能力路由、执行工作流与写作规则）
 ├── README.md                         # 项目公开说明文档
 ├── references/
