@@ -36,8 +36,9 @@
      </tbody>
    </table>
    ```
-5. **自检与导出**：
-   - 诉讼文书保存为 UTF-8 临时 `.txt` 后先跑：`python scripts/xunfa.py prepare --text-file "<临时txt>" --output "<ctx.json>"`，确认 `itemErrors: 0`、`ruleIssues: 0`。
+5. **复核、自检与导出**：
+   - 文书与报告保存为 UTF-8 临时 `.txt` 后，按 `SKILL.md`“导出前减法复核”完成干净子AI只删小修复核（短小微调可跳过）。
+   - 跑 `python scripts/xunfa.py prepare --text-file "<临时txt>" --output "<ctx.json>"` 收尾安检（若 `ruleIssues > 0` 修完复跑至 `itemErrors: 0`、`ruleIssues: 0`）。
    - 校验通过后跑：`python scripts/xunfa.py docx --input "<临时txt>" --output "<输出>.docx"`（加 `--brand jingsh` 一键启用京师页眉 Logo、水印和带页码地址页脚）。
 
 ## 二、常用文书骨架模板

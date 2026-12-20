@@ -10,7 +10,7 @@ description: 诉讼文书与案件/检索报告起草、检查改错、证据组
 ## 一、核心红线（优先遵守）
 
 1. **文风与口吻**：
-   - 使用平实克制的律师实务表达；禁用套话、伪专业黑话、营销号词与旁观者口吻（完整词表已内置于 `scripts/legal_review.py`，诉讼文书跑 `prepare` 会自动拦截）。
+   - 使用平实克制的律师实务表达；禁用套话、伪专业黑话、营销号词与旁观者口吻（完整词表已内置于 `scripts/legal_review.py`，文书与报告跑 `prepare` 会自动拦截）。
    - 直接用第一人称办案视角陈述，不写第三方指挥口吻。
    - 不把写作要求印成文件名或标题标签（不加“精简版”“大白话版”等括号后缀）。
    - 极简小括号：除案号、文号及必需简称外，标题和正文不随意加括号补充解释。
@@ -29,17 +29,26 @@ description: 诉讼文书与案件/检索报告起草、检查改错、证据组
 
 | 任务 | 必读文档 | 标准命令 |
 |---|---|---|
-| 起草/导出诉讼文书或报告 Word | [文书起草规范](references/document-drafting.md) | 诉讼文书先跑 `prepare`（确认 `itemErrors: 0`、`ruleIssues: 0`），再跑 `docx`；报告类直接跑 `docx`（**严禁另起 `python-docx` 手写**） |
-| 证据目录与证据材料 PDF 组卷 | [证据组卷规范](references/evidence-assembly.md) | `python scripts/xunfa.py evidence --manifest <manifest.json>`（**严禁手写 PDF/Word 组卷脚本**） |
+| 起草/导出诉讼文书或报告 Word | [文书起草规范](references/document-drafting.md) | 写初稿 → 干净子AI减法复核（短小微调可跳过）→ `prepare` 收尾清零 → `docx`（**严禁另起 `python-docx` 手写**） |
+| 证据目录与证据材料 PDF 组卷 | [证据组卷规范](references/evidence-assembly.md) | 写 `manifest.json` 前核对无程序材料、证明目的无多余括号、已剔除“附相关法条”，再跑 `evidence`（**严禁手写脚本**） |
 | 检查与修订既有诉讼/司法文书 | [法律文书检查](references/document-review.md) | `prepare` 体检 → 交付报告等用户确认 → `apply` 零篡改输出 |
 | 企业工商、法条核验、类案检索 | [法律检索与核验](references/law-retrieval.md) | 企业/法条走元典 MCP（禁用 `hall_detect`）；案例走 `case-search` / `case-detail` |
 | 合同/和解/调解/还款协议审查 | 独立技能 `xunfa-contract-review` | 转交对应技能处理 |
 | 人身侵权衔接意外险/驾乘险另诉 | [意外险另诉指引](references/accident-insurance-guide.md) | 按需阅读 |
 
+### 导出前减法复核（正式文书与报告用，短小微调可跳过）
+初稿存为 UTF-8 `.txt` 后，**另开干净子AI**（不带前序对话记录；环境不支持子代理时在当前会话按同一清单执行），仅注入 3 样东西：**任务与视角（1句）+ 初稿 `.txt` + 下述 4 条标准**。只做减法和小修（优先输出修改清单或小改原文），**不推翻重写结构、不扩写凑字**：
+1. 删 AI 味套话、营销词、冗余过渡与重复表述，不留元标签；
+2. 删多余小括号、改旁观者口吻、拆掉“结论先行+冒号”；
+3. 纠偏硬规则（法条去修订年份、删检索工具来源、区分法人与法定代表人、答辩状去“被答辩人”/“答辩请求”、“综上所述”仅尾段一次）；
+4. 核基础一致（引用原文用冒号+双引号照录、金额日期案号前后一致、在审案不机械建议“去法院调卷”）。拿不准的事实数字只标疑点交回主流程核卷，严禁瞎改。
+
+改完再跑 **1 次 `prepare` 收尾安检**（`<0.2秒`，顺便兜住误删的括号/引号），若 `ruleIssues > 0` 修完复跑至 0，最后 `docx` 导出。
+
 ### 常用命令速查
 
 ```bash
-# 1. 诉讼文书规则自检 / 检查上下文生成
+# 1. 本地纯文本体检（诉讼文书与报告通用，产出 ruleIssues 与 SHA-256）
 python scripts/xunfa.py prepare --text-file "<txt路径>" --output "<ctx.json>"
 
 # 2. 标准 Word 导出（需京师页眉 Logo/水印/地址页脚加 --brand jingsh）
