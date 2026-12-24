@@ -98,6 +98,12 @@ python scripts/xunfa.py docx --input corrected.txt --output "民事起诉状.doc
 
 ---
 
+## 开发与同步说明
+
+本仓库为该Skill的唯一开发维护源。凡需修改脚本、参考文档或规范文件，应先在开发目录完成编辑与检查，再覆盖同步至对应Agent技能安装目录；不要直接只改安装目录，避免版本漂移。本机具体路径与同步命令见`AGENTS.md`。
+
+---
+
 ## 开源协议
 
 本项目采用 MIT 许可证。
